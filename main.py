@@ -1,0 +1,82 @@
+from pathlib import Path
+import pandas as pd
+
+class FileManager:
+    def __init__(self, folder: str):
+        self._folder = Path(folder)
+
+    def get_csv_files(self) -> list[Path]:
+
+        if not self._folder.exists():
+            raise FileNotFoundError("Директория не существует")
+
+        if not self._folder.is_dir():
+            raise NotADirectoryError("Путь не является директорией")
+
+        all_csv = []
+        for file in self._folder.glob("*.csv"):
+            all_csv.append(file)
+        return all_csv
+
+    def count_files(self) -> int:
+        return len(self.get_csv_files())
+
+class CSVReader:
+    def read(self, filepath: Path) -> pd.DataFrame:
+        required_columns = {"order_id", "date", "product", "amount"}
+        try:
+            df = pd.read_csv(filepath)
+            if df.empty:
+                raise ValueError(f"Нет записей в файле {filepath}")
+        except pd.errors.EmptyDataError as e:
+            raise ValueError(f"CSV-файл пустой: {filepath}") from e
+
+        missing_columns = required_columns - set(df.columns)
+
+        if missing_columns:
+            raise ValueError(f"Отсутствуют столбцы: {missing_columns}")
+
+        try:
+            df["date"] = pd.to_datetime(df["date"])
+        except (ValueError, TypeError) as e:
+            raise ValueError(
+                f"Некорректные даты в файле {filepath}"
+            ) from e
+
+        return df
+
+def main():
+    file_manager = FileManager("data")
+    csv_reader = CSVReader()
+
+    data_frames = file_manager.get_csv_files()
+
+    if not data_frames:
+        raise FileNotFoundError("В папке data/ нет CSV-файлов")
+
+    df = pd.concat([csv_reader.read(df) for df in data_frames], ignore_index=True)
+
+    df = df.drop_duplicates(subset=["order_id"])
+
+    df["amount"] = pd.to_numeric(df["amount"], errors="coerce")
+
+    if df["amount"].isna().any():
+        raise ValueError("Столбец amount содержит некорректные суммы")
+
+    df_cleaned = df.sort_values(by="date")
+
+    df_report = df.groupby(df['date'].dt.to_period('M'))['amount'].sum()
+
+    df_report = df_report.reset_index()
+    df_report = df_report.rename(columns={
+        "amount": "revenue"
+    })
+
+    Path("output").mkdir(parents=True, exist_ok=True)
+
+    df_cleaned.to_csv("output/cleaned_sales.csv", index=False)
+
+    df_report.to_csv("output/monthly_report.csv", index=False)
+
+if __name__ == "__main__":
+    main()

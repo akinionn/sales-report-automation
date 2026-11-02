@@ -1,0 +1,17 @@
+# PyCharm
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Generated reports
+output/
+
+# Secrets
+.env
+
+# Pytest
+.pytest_cache/
