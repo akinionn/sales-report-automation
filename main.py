@@ -45,6 +45,31 @@ class CSVReader:
 
         return df
 
+def clean_sales(df: pd.DataFrame) -> pd.DataFrame:
+    try:
+         df["amount"] = pd.to_numeric(df["amount"], errors="raise")
+    except ValueError as e:
+        raise ValueError("Столбец amount не число") from e
+
+    df = df.drop_duplicates(subset=["order_id"])
+
+    df = df.sort_values(by="date")
+
+    return df
+
+def build_monthly_report(
+    df: pd.DataFrame
+) -> pd.DataFrame:
+    df_report = df.groupby(df['date'].dt.to_period('M'))['amount'].sum()
+    
+    df_report = df_report.reset_index()
+    df_report = df_report.rename(columns={
+            "date": "month",
+            "amount": "revenue"
+    })
+
+    return df_report    
+
 def main():
     file_manager = FileManager("data")
     csv_reader = CSVReader()
@@ -56,21 +81,9 @@ def main():
 
     df = pd.concat([csv_reader.read(df) for df in data_frames], ignore_index=True)
 
-    df = df.drop_duplicates(subset=["order_id"])
+    df_cleaned = clean_sales(df)
 
-    df["amount"] = pd.to_numeric(df["amount"], errors="coerce")
-
-    if df["amount"].isna().any():
-        raise ValueError("Столбец amount содержит некорректные суммы")
-
-    df_cleaned = df.sort_values(by="date")
-
-    df_report = df.groupby(df['date'].dt.to_period('M'))['amount'].sum()
-
-    df_report = df_report.reset_index()
-    df_report = df_report.rename(columns={
-        "amount": "revenue"
-    })
+    df_report = build_monthly_report(df)
 
     Path("output").mkdir(parents=True, exist_ok=True)
 
