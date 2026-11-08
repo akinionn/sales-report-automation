@@ -33,7 +33,7 @@ def test_without_amount_csv(tmp_path):
     csv_file = tmp_path / "sales.csv"
 
     csv_file.write_text(
-        "order_id,date,product"
+        "order_id,date,product\n"
         "1,2026-01-05,Laptop\n",
         encoding="utf-8"
     )
@@ -47,7 +47,7 @@ def test_uncorrect_date_csv(tmp_path):
     csv_file = tmp_path / "sales.csv"
 
     csv_file.write_text(
-        "order_id,date,product"
+        "order_id,date,product\n"
         "1,uncorect,Laptop\n",
         encoding="utf-8"
     )

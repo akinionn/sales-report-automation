@@ -1,5 +1,7 @@
 from pathlib import Path
+from database import get_connection, SalesRepository
 import pandas as pd
+
 
 class FileManager:
     def __init__(self, folder: str):
@@ -71,6 +73,8 @@ def build_monthly_report(
     return df_report    
 
 def main():
+    Path("output").mkdir(parents=True, exist_ok=True)
+    
     file_manager = FileManager("data")
     csv_reader = CSVReader()
 
@@ -83,13 +87,19 @@ def main():
 
     df_cleaned = clean_sales(df)
 
-    df_report = build_monthly_report(df)
+    df_report = build_monthly_report(df_cleaned)
 
-    Path("output").mkdir(parents=True, exist_ok=True)
+    conn = get_connection()
 
-    df_cleaned.to_csv("output/cleaned_sales.csv", index=False)
+    try:
+        sr = SalesRepository(conn)
+        sr.insert_sales(df_cleaned)
 
-    df_report.to_csv("output/monthly_report.csv", index=False)
+        print("Записей в БД:", sr.count_sales())
+    finally:
+        conn.close()
+
+    df_report.to_csv("output/monthly_report.csv")
 
 if __name__ == "__main__":
     main()

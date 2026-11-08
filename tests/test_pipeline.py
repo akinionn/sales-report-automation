@@ -45,5 +45,5 @@ def test_unknown_sum_pipeline(tmp_path):
 
     df["date"] = pd.to_datetime(df["date"])
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError,  match="Некорректные даты"):
         clean_sales(df)
