@@ -5,11 +5,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-def get_connection():
+def get_connection(database_name: str | None = None):
     return psycopg.connect(
         host=os.getenv("DB_HOST", "localhost"),
         port=int(os.getenv("DB_PORT", "5432")),
-        dbname=os.getenv("DB_NAME", "sales_automation"),
+        dbname=database_name or os.getenv("DB_NAME", "sales_automation"),
         user=os.getenv("DB_USER", "postgres"),
         password=os.environ["DB_PASSWORD"]
     )
@@ -25,7 +25,9 @@ class SalesRepository:
         data = df[columns].copy()
         data["date"] = pd.to_datetime(data["date"]).dt.date
 
-        rows = list(df[columns].itertuples(index=False, name=None))
+        data = data.astype(object).where(pd.notna(data), None)
+
+        rows = list(data.itertuples(index=False, name=None))
         with self.connection.transaction():
             with self.connection.cursor() as cur:
                 cur.executemany(

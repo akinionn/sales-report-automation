@@ -1,4 +1,4 @@
-from main import CSVReader, clean_sales, build_monthly_report
+from main import clean_sales, build_monthly_report
 import pandas as pd
 import pytest
 
@@ -45,5 +45,5 @@ def test_unknown_sum_pipeline(tmp_path):
 
     df["date"] = pd.to_datetime(df["date"])
 
-    with pytest.raises(ValueError,  match="Некорректные даты"):
+    with pytest.raises(ValueError, match="Столбец amount не число"):
         clean_sales(df)
