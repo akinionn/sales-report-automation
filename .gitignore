@@ -15,3 +15,6 @@ output/
 
 # Pytest
 .pytest_cache/
+
+#Logs
+logs/
